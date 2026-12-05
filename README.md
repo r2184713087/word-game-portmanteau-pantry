@@ -1,5 +1,9 @@
 # Portmanteau Pantry — Cook Up New Words
 
+[![make.fun bounty](https://make.fun/badge/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01.svg)](https://make.fun/bounty/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01)
+[![rank](https://make.fun/badge/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01/r2184713087/word-game-portmanteau-pantry/rank.svg)](https://make.fun/bounty/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01)
+[![reward](https://make.fun/badge/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01/r2184713087/word-game-portmanteau-pantry/reward.svg)](https://make.fun/bounty/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01)
+
 Entry for the make.fun bounty
 [https://make.fun/bounty/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01](https://make.fun/bounty/u-janzen-madsen-2-build-a-word-game-people-want-to-1f4a2f01)
 ($100, 10 places paid; entries close 2026-12-06 20:00 UTC / 2026-12-07 04:00 CST).
@@ -33,8 +37,20 @@ enough scaffolding that a good guess feels earned, not lucky.
 
 ## How to play
 
-Open `game.html` in any browser. It is a single self-contained file — no
-network, no setup, no dependencies.
+Open `game/index.html` in any browser — it is a single self-contained
+file, no network, no setup, no dependencies — or run `node serve.ts` and
+visit http://localhost:8080. The same rules and controls are on the game's
+start screen, so the screenshots carry them to the judge.
+
+## Layout
+
+- `game/index.html` — the whole game (static, offline).
+- `screenshots/` — three frames of real play (title, mid-game, final
+  score), staged deterministically by the game's `?shot=` scenes;
+  `shots.json` at the root lists them.
+- `main.ts` — the hand-in program: copies `game/` and `screenshots/` to
+  `/output` and writes `/output/dossier.json` using
+  `vendor/makefun-game.ts` (the kit's library, unchanged).
 
 ## License
 
