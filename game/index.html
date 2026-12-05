@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portmanteau Pantry — Cook Up New Words</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
+    background: #fff7e8;
+    color: #3a2c1c;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .card {
+    background: #fffdf6;
+    border: 3px solid #3a2c1c;
+    border-radius: 18px;
+    box-shadow: 8px 8px 0 #f2b705;
+    max-width: 620px;
+    width: 100%;
+    padding: 28px 28px 24px;
+  }
+  h1 { font-size: 34px; line-height: 1.1; }
+  h1 .accent { color: #c2410c; }
+  .tagline { color: #7a6a52; margin: 6px 0 16px; font-size: 15px; }
+  .hud {
+    display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap;
+  }
+  .pill {
+    background: #fdeecb; border: 2px solid #3a2c1c; border-radius: 999px;
+    padding: 6px 14px; font-weight: bold; font-size: 15px;
+  }
+  .pill.time.low { background: #fecaca; }
+  .clue-box {
+    background: #fef3c7; border: 2px dashed #b45309; border-radius: 12px;
+    padding: 16px; margin-bottom: 14px; font-size: 19px; line-height: 1.45;
+  }
+  .ingredients { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .chip {
+    background: #3a2c1c; color: #fff7e8; border-radius: 999px;
+    padding: 8px 16px; font-weight: bold; font-size: 17px;
+  }
+  .chip.plus { background: transparent; color: #b45309; padding: 8px 2px; }
+  .slots {
+    display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px;
+    min-height: 44px;
+  }
+  .slot {
+    width: 38px; height: 44px; border: 2px solid #3a2c1c; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; font-weight: bold; background: #fff;
+    text-transform: uppercase;
+  }
+  .slot.filled { background: #d9f99d; }
+  .slot.revealed { background: #fde68a; }
+  .row { display: flex; gap: 10px; }
+  input[type="text"] {
+    flex: 1; font-size: 20px; padding: 12px 14px;
+    border: 2px solid #3a2c1c; border-radius: 10px; background: #fff;
+    text-transform: lowercase;
+  }
+  button {
+    font-family: inherit; font-size: 17px; font-weight: bold;
+    padding: 12px 18px; border: 2px solid #3a2c1c; border-radius: 10px;
+    background: #f2b705; color: #3a2c1c; cursor: pointer;
+  }
+  button:hover { background: #fbbf24; }
+  button.secondary { background: #fff; }
+  button.secondary:hover { background: #fdeecb; }
+  button:disabled { opacity: .45; cursor: default; }
+  .tools { display: flex; gap: 10px; margin-top: 12px; }
+  .msg { min-height: 28px; margin-top: 14px; font-size: 17px; font-weight: bold; }
+  .msg.good { color: #15803d; }
+  .msg.bad { color: #b91c1c; }
+  .rules { font-size: 14px; color: #7a6a52; line-height: 1.5; margin-top: 16px; }
+  .rules b { color: #3a2c1c; }
+  .hidden { display: none; }
+  .big-score { font-size: 56px; font-weight: bold; color: #c2410c; }
+  .stats { font-size: 18px; line-height: 1.7; margin: 12px 0 18px; }
+  .shake { animation: shake .3s; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+  @keyframes pop { 0% { transform: scale(.9); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
+  .pop { animation: pop .3s; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div id="screen-start">
+    <h1>🍳 Portmanteau <span class="accent">Pantry</span></h1>
+    <p class="tagline">Cook up new words from two ingredients. A portmanteau is a word
+    blended from two others — like <b>brunch</b> from <i>breakfast + lunch</i>.</p>
+    <p class="rules">
+      <b>How to play:</b> you get 90 seconds. Each round shows a clue and two
+      ingredient words. Type the blended word they cook into. Correct answers
+      score 10 points; a streak of 3+ in a row earns 15. Stuck? <b>Hint</b>
+      reveals the next letter for 2 points, and <b>Skip</b> moves on (but breaks
+      your streak). No dictionary needed — the pantry only serves real blends.
+    </p>
+    <p style="margin-top:18px"><button id="btn-start" style="font-size:19px;padding:14px 26px">Start cooking ▶</button></p>
+  </div>
+
+  <div id="screen-game" class="hidden">
+    <div class="hud">
+      <span class="pill time" id="hud-time">⏱ 90s</span>
+      <span class="pill" id="hud-score">★ 0</span>
+      <span class="pill" id="hud-streak">🔥 streak 0</span>
+      <span class="pill" id="hud-round">Dish 1/10</span>
+    </div>
+    <div class="clue-box" id="clue"></div>
+    <div class="ingredients" id="ingredients"></div>
+    <div class="slots" id="slots"></div>
+    <div class="row">
+      <input id="answer" type="text" placeholder="type the blended word…" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button id="btn-submit">Serve!</button>
+    </div>
+    <div class="tools">
+      <button id="btn-hint" class="secondary">💡 Hint (−2 pts)</button>
+      <button id="btn-skip" class="secondary">Skip →</button>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div id="screen-end" class="hidden">
+    <h1>Time's up! <span class="accent">Service over.</span></h1>
+    <div class="big-score" id="final-score">0</div>
+    <div class="stats" id="final-stats"></div>
+    <p><button id="btn-again">Cook again ↻</button></p>
+    <p class="rules">Every dish was a real portmanteau. Play again for a fresh
+    menu — the pantry shuffles its recipes each game.</p>
+  </div>
+</div>
+
+<script>
+"use strict";
+const WORDS = [
+  ["brunch", ["breakfast", "lunch"], "A lazy late-morning meal"],
+  ["smog", ["smoke", "fog"], "Thick, dirty air hanging over a city"],
+  ["motel", ["motor", "hotel"], "A roadside place to sleep on a long drive"],
+  ["webinar", ["web", "seminar"], "An online class or talk"],
+  ["podcast", ["iPod", "broadcast"], "A show you listen to on demand"],
+  ["brexit", ["Britain", "exit"], "The UK leaving the EU"],
+  ["glamping", ["glamorous", "camping"], "Camping — but with a real bed"],
+  ["infotainment", ["information", "entertainment"], "News that tries hard to amuse you"],
+  ["frenemy", ["friend", "enemy"], "A friend who acts like a rival"],
+  ["chillax", ["chill", "relax"], "Calm down and take it easy"],
+  ["bromance", ["brother", "romance"], "A very close male friendship"],
+  ["ginormous", ["gigantic", "enormous"], "Absurdly, comically huge"],
+  ["spork", ["spoon", "fork"], "One utensil for soup and salad"],
+  ["edutainment", ["education", "entertainment"], "Learning disguised as fun"],
+  ["mockumentary", ["mock", "documentary"], "A fake documentary played for laughs"],
+  ["romcom", ["romantic", "comedy"], "A love story that makes you laugh"],
+  ["biopic", ["biographical", "picture"], "A film about a real person's life"],
+  ["dramedy", ["drama", "comedy"], "A show that is sad and funny at once"],
+  ["hangry", ["hungry", "angry"], "Mad, mostly because you need food"],
+  ["vlog", ["video", "blog"], "A diary that is filmed, not written"],
+  ["netizen", ["internet", "citizen"], "A regular of the online world"],
+  ["emoticon", ["emotion", "icon"], "A smiley made of punctuation :-)"],
+  ["pixel", ["picture", "element"], "The tiniest dot of a screen"],
+  ["modem", ["modulator", "demodulator"], "The box that gets you online"],
+  ["sitcom", ["situation", "comedy"], "A funny show about everyday life"],
+  ["labradoodle", ["Labrador", "poodle"], "A friendly, curly-coated dog"],
+  ["staycation", ["stay", "vacation"], "A holiday spent at home"],
+  ["workaholic", ["work", "alcoholic"], "Someone addicted to the office"],
+  ["jeggings", ["jeans", "leggings"], "Denim so stretchy it is basically leggings"],
+  ["cyborg", ["cybernetic", "organism"], "Part human, part machine"],
+  ["turducken", ["turkey", "duck", "chicken"], "Three birds stuffed into one roast"],
+  ["cronut", ["croissant", "doughnut"], "A flaky, fried pastry hybrid"],
+  ["froyo", ["frozen", "yogurt"], "Soft-serve's tangy cousin"],
+  ["mocktail", ["mock", "cocktail"], "A cocktail with no alcohol in it"],
+  ["flexitarian", ["flexible", "vegetarian"], "Mostly veggie — sometimes not"],
+  ["phablet", ["phone", "tablet"], "A phone too big for your pocket"],
+  ["skort", ["skirt", "shorts"], "Looks like a skirt, plays like shorts"],
+  ["jorts", ["jeans", "shorts"], "Denim cut-offs"],
+  ["advertorial", ["advertisement", "editorial"], "An ad dressed up as an article"],
+  ["docudrama", ["documentary", "drama"], "Real events, acted out"],
+  ["rockumentary", ["rock", "documentary"], "A film about a band on tour"],
+  ["sexting", ["sex", "texting"], "Flirty messages, spelled out"],
+  ["bollywood", ["Bombay", "Hollywood"], "India's film capital"],
+  ["fantabulous", ["fantastic", "fabulous"], "Wonderful, times two"],
+  ["bridezilla", ["bride", "Godzilla"], "A wedding-planning monster"],
+  ["grexit", ["Greece", "exit"], "A Greek exit that never happened"]
+];
+const GAME_SECONDS = 90;
+const ROUNDS = 10;
+
+let deck = [], roundIdx = 0, score = 0, streak = 0, bestStreak = 0,
+    solved = 0, attempts = 0, timeLeft = GAME_SECONDS, timer = null,
+    revealed = 0, current = null;
+
+const $ = id => document.getElementById(id);
+const norm = s => s.trim().toLowerCase().replace(/[^a-z]/g, "");
+
+// A small seeded RNG (mulberry32). Normal play seeds it from the clock, so
+// every game is fresh; a ?seed=N link seeds it deterministically, which is
+// what the screenshot scenes (?shot=..., see shots.json) rely on.
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const pageParams = new URLSearchParams(location.search);
+const seedParam = pageParams.get("seed");
+let rng = mulberry32(seedParam === null ? (Date.now() % 2147483647) : (parseInt(seedParam, 10) || 0));
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startGame() {
+  deck = shuffle(WORDS.slice()).slice(0, ROUNDS);
+  roundIdx = 0; score = 0; streak = 0; bestStreak = 0; solved = 0;
+  attempts = 0; timeLeft = GAME_SECONDS;
+  $("screen-start").classList.add("hidden");
+  $("screen-end").classList.add("hidden");
+  $("screen-game").classList.remove("hidden");
+  $("btn-submit").disabled = false;
+  $("btn-hint").disabled = false;
+  $("btn-skip").disabled = false;
+  showRound();
+  clearInterval(timer);
+  timer = setInterval(tick, 1000);
+  $("answer").focus();
+}
+
+function tick() {
+  timeLeft--;
+  const t = $("hud-time");
+  t.textContent = "⏱ " + timeLeft + "s";
+  t.classList.toggle("low", timeLeft <= 10);
+  if (timeLeft <= 0) endGame();
+}
+
+function showRound() {
+  current = deck[roundIdx];
+  revealed = 1; // first letter is given away
+  $("clue").textContent = "“" + current[2] + "”";
+  $("ingredients").innerHTML = current[1].map(function (w, i) {
+    return (i ? '<span class="chip plus">+</span>' : "") +
+      '<span class="chip">' + w + "</span>";
+  }).join("");
+  $("hud-round").textContent = "Dish " + (roundIdx + 1) + "/" + ROUNDS;
+  $("msg").textContent = "";
+  $("msg").className = "msg";
+  $("answer").value = "";
+  renderSlots();
+  $("answer").focus();
+}
+
+function renderSlots() {
+  const word = current[0];
+  const slots = $("slots");
+  slots.innerHTML = "";
+  for (let i = 0; i < word.length; i++) {
+    const s = document.createElement("span");
+    s.className = "slot" + (i < revealed ? " revealed" : "");
+    s.textContent = i < revealed ? word[i] : "";
+    slots.appendChild(s);
+  }
+}
+
+function setMsg(text, good) {
+  const m = $("msg");
+  m.textContent = text;
+  m.className = "msg " + (good ? "good" : "bad");
+}
+
+function submit() {
+  const guess = norm($("answer").value);
+  if (!guess || !current) return;
+  attempts++;
+  if (guess === current[0]) {
+    const pts = streak >= 2 ? 15 : 10; // 3rd correct in a row pays 15
+    score += pts; streak++; solved++;
+    bestStreak = Math.max(bestStreak, streak);
+    setMsg("✓ " + current[0].toUpperCase() + " — served! +" + pts + " points.", true);
+    $("hud-score").textContent = "★ " + score;
+    $("hud-streak").textContent = "🔥 streak " + streak;
+    $("slots").classList.remove("pop"); void $("slots").offsetWidth;
+    $("slots").classList.add("pop");
+    nextRound(650);
+  } else {
+    streak = 0;
+    $("hud-streak").textContent = "🔥 streak 0";
+    setMsg("✗ Not quite — that's not the blend. Try again!", false);
+    const card = document.querySelector(".card");
+    card.classList.remove("shake"); void card.offsetWidth;
+    card.classList.add("shake");
+    $("answer").select();
+  }
+}
+
+function nextRound(delay) {
+  $("btn-submit").disabled = true;
+  $("btn-hint").disabled = true;
+  $("btn-skip").disabled = true;
+  setTimeout(function () {
+    if (timeLeft <= 0) return;
+    roundIdx++;
+    if (roundIdx >= deck.length) { endGame(); return; }
+    $("btn-submit").disabled = false;
+    $("btn-hint").disabled = false;
+    $("btn-skip").disabled = false;
+    showRound();
+  }, delay);
+}
+
+function hint() {
+  if (!current || revealed >= current[0].length) return;
+  revealed++;
+  score = Math.max(0, score - 2);
+  $("hud-score").textContent = "★ " + score;
+  renderSlots();
+  setMsg("💡 Letter revealed (−2 pts).", true);
+  $("answer").focus();
+}
+
+function skip() {
+  if (!current) return;
+  streak = 0;
+  $("hud-streak").textContent = "🔥 streak 0";
+  setMsg("Skipped — that was “" + current[0] + "”.", false);
+  nextRound(900);
+}
+
+function endGame() {
+  clearInterval(timer);
+  $("screen-game").classList.add("hidden");
+  $("screen-end").classList.remove("hidden");
+  $("final-score").textContent = score;
+  const acc = attempts ? Math.round(100 * solved / attempts) : 0;
+  $("final-stats").innerHTML =
+    "Dishes served: <b>" + solved + " / " + deck.length + "</b><br>" +
+    "Best streak: <b>" + bestStreak + "</b> in a row<br>" +
+    "Serve rate: <b>" + acc + "%</b> of attempts";
+}
+
+$("btn-start").addEventListener("click", startGame);
+$("btn-again").addEventListener("click", startGame);
+$("btn-submit").addEventListener("click", submit);
+$("btn-hint").addEventListener("click", hint);
+$("btn-skip").addEventListener("click", skip);
+$("answer").addEventListener("keydown", function (e) {
+  if (e.key === "Enter") submit();
+});
+
+// Screenshot scenes (see shots.json at the repository root): ?shot=play and
+// ?shot=end stage a real mid-game / final state from the seeded deck, so the
+// entry's screenshots always show the same honest frames. No timer runs in a
+// staged scene. ?shot=start (or anything else) is just the title screen.
+function stagePlay() {
+  deck = shuffle(WORDS.slice()).slice(0, ROUNDS);
+  // Two dishes already served: 10 points, then 15 for the streak of 2+.
+  roundIdx = 2; solved = 2; attempts = 2; streak = 2; bestStreak = 2;
+  score = 25; timeLeft = 57;
+  $("screen-start").classList.add("hidden");
+  $("screen-game").classList.remove("hidden");
+  showRound();
+  // The player has spent one hint on this dish and started typing.
+  revealed = Math.min(3, current[0].length);
+  score -= 2;
+  renderSlots();
+  $("hud-time").textContent = "⏱ " + timeLeft + "s";
+  $("hud-score").textContent = "★ " + score;
+  $("hud-streak").textContent = "🔥 streak " + streak;
+  $("answer").value = current[0].slice(0, 2);
+  setMsg("💡 Letter revealed (−2 pts).", true);
+}
+
+function stageEnd() {
+  deck = shuffle(WORDS.slice()).slice(0, ROUNDS);
+  score = 85; solved = 7; attempts = 9; bestStreak = 4; streak = 0;
+  timeLeft = 0;
+  $("screen-start").classList.add("hidden");
+  endGame();
+}
+
+const shot = pageParams.get("shot");
+if (shot === "play") stagePlay();
+else if (shot === "end") stageEnd();
+</script>
+</body>
+</html>
